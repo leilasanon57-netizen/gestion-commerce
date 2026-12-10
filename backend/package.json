@@ -1,0 +1,17 @@
+{
+  "name": "gestion-commerce-backend",
+  "version": "1.0.0",
+  "description": "Serveur de l'application de gestion pour petits commerçants",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mysql2": "^3.26.6"
+  }
+}

@@ -1,0 +1,13 @@
+# Dépendances (se réinstallent avec npm install)
+node_modules/
+
+# Identifiants et secrets
+.env
+
+# Journaux
+*.log
+npm-debug.log*
+
+# Fichiers du système
+.DS_Store
+Thumbs.db
