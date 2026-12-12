@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test inscription et connexion</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #1c2430; background: #f6f7f9; }
+  h1 { font-size: 1.3rem; }
+  section { background: #fff; border: 1px solid #d9dde3; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 1rem; margin-top: 0; }
+  label { display: block; margin: 8px 0 4px; font-size: .9rem; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #b8bec7; border-radius: 6px; font-size: 1rem; }
+  button { margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f4e78; color: #fff; font-size: 1rem; cursor: pointer; }
+  pre { background: #1c2430; color: #e8edf3; padding: 12px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; min-height: 3em; }
+  .note { font-size: .85rem; color: #55606e; }
+</style>
+</head>
+<body>
+<h1>Test inscription et connexion</h1>
+<p class="note">Page temporaire pour tester le serveur. Elle sera remplacée par la vraie interface.</p>
+
+<section>
+  <h2>1. Créer un compte</h2>
+  <form id="form-inscription">
+    <label for="ins-nom">Nom</label>
+    <input id="ins-nom" autocomplete="name" value="Commerçant Exemple">
+    <label for="ins-email">Email</label>
+    <input id="ins-email" type="email" autocomplete="email" value="exemple@test.com">
+    <label for="ins-mdp">Mot de passe (8 caractères minimum)</label>
+    <input id="ins-mdp" type="password" autocomplete="new-password">
+    <button type="submit">Créer le compte</button>
+  </form>
+</section>
+
+<section>
+  <h2>2. Se connecter</h2>
+  <form id="form-connexion">
+    <label for="con-email">Email</label>
+    <input id="con-email" type="email" autocomplete="email" value="exemple@test.com">
+    <label for="con-mdp">Mot de passe</label>
+    <input id="con-mdp" type="password" autocomplete="current-password">
+    <button type="submit">Se connecter</button>
+  </form>
+</section>
+
+<section>
+  <h2>3. Tester une route protégée</h2>
+  <p class="note">Il faut être connecté (étape 1 ou 2 réussie). Le serveur doit répondre avec ton profil.</p>
+  <button id="btn-moi" type="button">Qui suis-je ?</button>
+</section>
+
+<section>
+  <h2>Réponse du serveur</h2>
+  <pre id="reponse">En attente...</pre>
+</section>
+
+<script>
+  var token = null; // gardé en mémoire seulement, perdu quand on recharge la page
+  var zone = document.getElementById('reponse');
+
+  function afficher(statut, donnees) {
+    zone.textContent = 'Code ' + statut + '\n' + JSON.stringify(donnees, null, 2);
+  }
+
+  function envoyer(url, options) {
+    return fetch(url, options)
+      .then(function (r) { return r.json().then(function (d) { return { statut: r.status, donnees: d }; }); })
+      .then(function (res) {
+        if (res.donnees && res.donnees.token) { token = res.donnees.token; }
+        afficher(res.statut, res.donnees);
+      })
+      .catch(function () {
+        zone.textContent = 'Impossible de joindre le serveur. Est-il bien lancé avec npm run dev ?';
+      });
+  }
+
+  function jsonPost(donnees) {
+    return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(donnees) };
+  }
+
+  document.getElementById('form-inscription').addEventListener('submit', function (e) {
+    e.preventDefault();
+    envoyer('/api/auth/inscription', jsonPost({
+      nom: document.getElementById('ins-nom').value,
+      email: document.getElementById('ins-email').value,
+      mot_de_passe: document.getElementById('ins-mdp').value
+    }));
+  });
+
+  document.getElementById('form-connexion').addEventListener('submit', function (e) {
+    e.preventDefault();
+    envoyer('/api/auth/connexion', jsonPost({
+      email: document.getElementById('con-email').value,
+      mot_de_passe: document.getElementById('con-mdp').value
+    }));
+  });
+
+  document.getElementById('btn-moi').addEventListener('click', function () {
+    var entetes = token ? { Authorization: 'Bearer ' + token } : {};
+    envoyer('/api/auth/moi', { headers: entetes });
+  });
+</script>
+</body>
+</html>
