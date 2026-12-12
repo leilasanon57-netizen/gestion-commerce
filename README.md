@@ -9,7 +9,7 @@ Projet réalisé en 3e année de génie informatique.
 - [x] Base de données MySQL
 - [x] Serveur Express connecté à la base
 - [x] Inscription et connexion (mots de passe hachés, connexion par token)
-- [ ] Gestion des produits
+- [x] Gestion des produits (ajout, liste, modification, suppression, alertes de stock bas)
 - [ ] Enregistrement des ventes
 - [ ] Clients, dettes et remboursements
 - [ ] Tableau de bord
@@ -41,7 +41,7 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
    npm install
    npm run dev
    ```
-4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion.
+4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, et http://localhost:3000/test-produits.html pour gérer les produits.
 
 ## API
 
@@ -51,8 +51,14 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
 | POST | `/api/auth/inscription` | Crée un compte (`nom`, `email`, `mot_de_passe`) | Non |
 | POST | `/api/auth/connexion` | Se connecte (`email`, `mot_de_passe`) et renvoie un token | Non |
 | GET | `/api/auth/moi` | Renvoie le profil de l'utilisateur connecté | Oui |
+| GET | `/api/produits` | Liste les produits du commerçant connecté | Oui |
+| GET | `/api/produits/alertes` | Liste les produits dont le stock est au seuil d'alerte ou en dessous | Oui |
+| GET | `/api/produits/:id` | Détail d'un produit | Oui |
+| POST | `/api/produits` | Ajoute un produit (`nom`, `prix_vente`, `quantite_stock`, `seuil_alerte` facultatif) | Oui |
+| PUT | `/api/produits/:id` | Modifie un produit (mêmes champs) | Oui |
+| DELETE | `/api/produits/:id` | Supprime un produit (refusé s'il apparaît déjà dans des ventes) | Oui |
 
-Pour les routes protégées, envoyer l'en-tête `Authorization: Bearer <token>`.
+Pour les routes protégées, envoyer l'en-tête `Authorization: Bearer <token>`. Chaque commerçant ne voit et ne modifie que ses propres produits.
 
 ## Structure
 
@@ -62,9 +68,11 @@ gestion-commerce/
 │   ├── middleware/
 │   │   └── verifierToken.js
 │   ├── public/
-│   │   └── test-auth.html
+│   │   ├── test-auth.html
+│   │   └── test-produits.html
 │   ├── routes/
-│   │   └── auth.js
+│   │   ├── auth.js
+│   │   └── produits.js
 │   ├── server.js
 │   ├── db.js
 │   ├── package.json
