@@ -6,6 +6,7 @@ const pool = require('./db');
 const authRoutes = require('./routes/auth');
 const produitsRoutes = require('./routes/produits');
 const clientsRoutes = require('./routes/clients');
+const ventesRoutes = require('./routes/ventes');
 
 // Sans clé secrète, les tokens de connexion ne seraient pas sûrs : on refuse de démarrer.
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
@@ -40,6 +41,7 @@ app.use('/api/auth', authRoutes);
 // Produits et stock (connexion requise)
 app.use('/api/produits', produitsRoutes);
 app.use('/api/clients', clientsRoutes);
+app.use('/api/ventes', ventesRoutes);
 
 const PORT = process.env.PORT || 3000;
 

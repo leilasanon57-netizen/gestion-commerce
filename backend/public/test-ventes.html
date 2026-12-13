@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test des ventes</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; color: #1c2430; background: #f6f7f9; }
+  h1 { font-size: 1.3rem; }
+  section { background: #fff; border: 1px solid #d9dde3; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 1rem; margin-top: 0; }
+  label { display: block; margin: 8px 0 4px; font-size: .9rem; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #b8bec7; border-radius: 6px; font-size: 1rem; }
+  .ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
+  button { margin-top: 12px; margin-right: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f4e78; color: #fff; font-size: 1rem; cursor: pointer; }
+  button.secondaire { background: #e7eaee; color: #1c2430; }
+  button.petit { margin: 0 4px 0 0; padding: 4px 10px; font-size: .85rem; }
+  button.danger { background: #b3261e; }
+  .tableau { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e6ea; white-space: nowrap; }
+  th.nombre, td.nombre { text-align: right; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .8rem; background: #fde7e4; color: #8c1d18; }
+  .ok { color: #55606e; font-size: .85rem; }
+  #message { padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; display: none; }
+  #message.erreur { display: block; background: #fde7e4; color: #8c1d18; }
+  #message.succes { display: block; background: #e3f4e7; color: #1b5e2f; }
+  .coche { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+  .coche input { width: auto; }
+  .note { font-size: .85rem; color: #55606e; }
+  [hidden] { display: none !important; }
+  select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #b8bec7; border-radius: 6px; font-size: 1rem; background: #fff; }
+  .radio { display: flex; gap: 20px; margin-top: 8px; }
+  .radio label { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .radio input { width: auto; }
+  .total { font-size: 1.2rem; font-weight: bold; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<h1>Test des ventes</h1>
+<p class="note">Page temporaire pour tester le serveur. Elle sera remplacée par la vraie interface.</p>
+
+<div id="message" role="status"></div>
+
+<section id="bloc-connexion">
+  <h2>1. Se connecter</h2>
+  <p class="note">Utilise le compte créé avec la page test-auth.html.</p>
+  <form id="form-connexion">
+    <div class="ligne">
+      <div>
+        <label for="con-email">Email</label>
+        <input id="con-email" type="email" autocomplete="email">
+      </div>
+      <div>
+        <label for="con-mdp">Mot de passe</label>
+        <input id="con-mdp" type="password" autocomplete="current-password">
+      </div>
+    </div>
+    <button type="submit">Se connecter</button>
+  </form>
+</section>
+
+<div id="bloc-ventes" hidden>
+  <section>
+    <p>Connecté : <strong id="nom-utilisateur"></strong>
+      <button id="btn-deconnexion" class="secondaire petit" type="button">Se déconnecter</button></p>
+    <p class="ok" id="resume-jour">Chargement...</p>
+  </section>
+
+  <section>
+    <h2>2. Nouvelle vente</h2>
+    <p class="note">Choisis un produit, indique la quantité, puis ajoute-le au panier.</p>
+    <div class="ligne">
+      <div>
+        <label for="v-produit">Produit</label>
+        <select id="v-produit"></select>
+      </div>
+      <div>
+        <label for="v-quantite">Quantité</label>
+        <input id="v-quantite" type="number" min="1" step="1" value="1" inputmode="numeric">
+      </div>
+    </div>
+    <button id="btn-ajouter" type="button">Ajouter au panier</button>
+
+    <div class="tableau">
+      <table>
+        <thead>
+          <tr><th>Produit</th><th class="nombre">Prix</th><th class="nombre">Quantité</th><th class="nombre">Sous-total</th><th></th></tr>
+        </thead>
+        <tbody id="panier"></tbody>
+      </table>
+    </div>
+    <p class="total">Total : <span id="total">0</span> FCFA</p>
+
+    <div class="radio">
+      <label><input type="radio" name="mode" value="comptant" checked> Comptant</label>
+      <label><input type="radio" name="mode" value="credit"> À crédit</label>
+    </div>
+    <label for="v-client">Client (obligatoire pour un crédit)</label>
+    <select id="v-client"></select>
+
+    <button id="btn-vendre" type="button">Enregistrer la vente</button>
+    <button id="btn-vider" class="secondaire" type="button">Vider le panier</button>
+  </section>
+
+  <section>
+    <h2>3. Dernières ventes</h2>
+    <div class="tableau">
+      <table>
+        <thead>
+          <tr><th>N°</th><th>Date</th><th>Client</th><th>Paiement</th><th class="nombre">Total (FCFA)</th></tr>
+        </thead>
+        <tbody id="liste"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  var token = null;
+  var produits = [];   // produits du commerçant (pour la liste déroulante)
+  var panier = [];     // lignes de la vente en cours : { produit, quantite }
+
+  var elMessage = document.getElementById('message');
+  var formatNombre = new Intl.NumberFormat('fr-FR');
+
+  function lireToken() { try { return sessionStorage.getItem('token'); } catch (e) { return null; } }
+  function ecrireToken(valeur) {
+    try {
+      if (valeur) { sessionStorage.setItem('token', valeur); } else { sessionStorage.removeItem('token'); }
+    } catch (e) { /* stockage indisponible : on continue sans */ }
+  }
+
+  function afficherMessage(texte, type) { elMessage.textContent = texte; elMessage.className = type; }
+  function effacerMessage() { elMessage.textContent = ''; elMessage.className = ''; }
+
+  function appeler(url, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    if (token) { options.headers.Authorization = 'Bearer ' + token; }
+    return fetch(url, options).then(function (r) {
+      return r.json().then(function (donnees) { return { statut: r.status, donnees: donnees }; });
+    });
+  }
+  function jsonAvec(methode, donnees) {
+    return { method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(donnees) };
+  }
+  function erreurReseau() {
+    afficherMessage('Impossible de joindre le serveur. Est-il bien lancé avec npm run dev ?', 'erreur');
+  }
+  function sessionPerdue(res) {
+    if (res.statut === 401) {
+      deconnecter();
+      afficherMessage(res.donnees.erreur || 'Reconnecte-toi.', 'erreur');
+      return true;
+    }
+    return false;
+  }
+
+  function montrerConnecte(nom) {
+    document.getElementById('bloc-connexion').hidden = true;
+    document.getElementById('bloc-ventes').hidden = false;
+    document.getElementById('nom-utilisateur').textContent = nom;
+  }
+  function deconnecter() {
+    token = null;
+    ecrireToken(null);
+    panier = [];
+    document.getElementById('bloc-connexion').hidden = false;
+    document.getElementById('bloc-ventes').hidden = true;
+    document.getElementById('liste').textContent = '';
+  }
+
+  function cellule(ligne, texte, classe) {
+    var td = document.createElement('td');
+    td.textContent = texte;
+    if (classe) { td.className = classe; }
+    ligne.appendChild(td);
+    return td;
+  }
+  function option(valeur, texte) {
+    var o = document.createElement('option');
+    o.value = valeur;
+    o.textContent = texte;
+    return o;
+  }
+
+  // ---------- Panier ----------
+  function afficherPanier() {
+    var corps = document.getElementById('panier');
+    corps.textContent = '';
+    var total = 0;
+    panier.forEach(function (ligne, index) {
+      var sousTotal = ligne.produit.prix_vente * ligne.quantite;
+      total += sousTotal;
+      var tr = document.createElement('tr');
+      cellule(tr, ligne.produit.nom);
+      cellule(tr, formatNombre.format(ligne.produit.prix_vente), 'nombre');
+      cellule(tr, formatNombre.format(ligne.quantite), 'nombre');
+      cellule(tr, formatNombre.format(sousTotal), 'nombre');
+      var td = document.createElement('td');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'petit danger';
+      b.textContent = 'Retirer';
+      b.addEventListener('click', function () { panier.splice(index, 1); afficherPanier(); });
+      td.appendChild(b);
+      tr.appendChild(td);
+      corps.appendChild(tr);
+    });
+    document.getElementById('total').textContent = formatNombre.format(total);
+  }
+
+  document.getElementById('btn-ajouter').addEventListener('click', function () {
+    effacerMessage();
+    var id = Number(document.getElementById('v-produit').value);
+    var quantite = Number(document.getElementById('v-quantite').value);
+    var produit = produits.filter(function (p) { return p.id === id; })[0];
+    if (!produit) { afficherMessage("Choisis d'abord un produit (ajoute-en dans test-produits.html si la liste est vide).", 'erreur'); return; }
+    if (!Number.isInteger(quantite) || quantite < 1) { afficherMessage('La quantité doit être un nombre entier supérieur ou égal à 1.', 'erreur'); return; }
+    var existante = panier.filter(function (l) { return l.produit.id === id; })[0];
+    if (existante) { existante.quantite += quantite; } else { panier.push({ produit: produit, quantite: quantite }); }
+    afficherPanier();
+  });
+
+  document.getElementById('btn-vider').addEventListener('click', function () {
+    panier = [];
+    afficherPanier();
+    effacerMessage();
+  });
+
+  // ---------- Chargement des données ----------
+  function chargerProduits() {
+    return appeler('/api/produits').then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      produits = res.donnees.produits || [];
+      var liste = document.getElementById('v-produit');
+      liste.textContent = '';
+      produits.forEach(function (p) {
+        liste.appendChild(option(p.id, p.nom + ' — ' + formatNombre.format(p.prix_vente) + ' FCFA (stock : ' + p.quantite_stock + ')'));
+      });
+    });
+  }
+
+  function chargerClients() {
+    return appeler('/api/clients').then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      var liste = document.getElementById('v-client');
+      liste.textContent = '';
+      liste.appendChild(option('', '(aucun client)'));
+      (res.donnees.clients || []).forEach(function (c) { liste.appendChild(option(c.id, c.nom)); });
+    });
+  }
+
+  function chargerResume() {
+    return appeler('/api/ventes/jour').then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      var d = res.donnees;
+      document.getElementById('resume-jour').textContent =
+        "Aujourd'hui : " + d.nombre_ventes + ' vente(s), ' + formatNombre.format(d.total) + ' FCFA (comptant : ' +
+        formatNombre.format(d.total_comptant) + ', crédit : ' + formatNombre.format(d.total_credit) + ').';
+    });
+  }
+
+  function chargerVentes() {
+    return appeler('/api/ventes').then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      var corps = document.getElementById('liste');
+      corps.textContent = '';
+      (res.donnees.ventes || []).forEach(function (v) {
+        var tr = document.createElement('tr');
+        cellule(tr, v.id);
+        cellule(tr, new Date(v.date_vente).toLocaleString('fr-FR'));
+        cellule(tr, v.client_nom || '-');
+        cellule(tr, v.mode_paiement === 'credit' ? 'Crédit' : 'Comptant');
+        cellule(tr, formatNombre.format(v.total), 'nombre');
+        corps.appendChild(tr);
+      });
+    });
+  }
+
+  function toutCharger() {
+    return Promise.all([chargerProduits(), chargerClients(), chargerResume(), chargerVentes()]).catch(erreurReseau);
+  }
+
+  // ---------- Enregistrer la vente ----------
+  document.getElementById('btn-vendre').addEventListener('click', function () {
+    effacerMessage();
+    if (panier.length === 0) { afficherMessage('Le panier est vide.', 'erreur'); return; }
+    var mode = document.querySelector('input[name="mode"]:checked').value;
+    var client = document.getElementById('v-client').value;
+    var donnees = {
+      mode_paiement: mode,
+      lignes: panier.map(function (l) { return { produit_id: l.produit.id, quantite: l.quantite }; })
+    };
+    if (client !== '') { donnees.client_id = Number(client); }
+
+    appeler('/api/ventes', jsonAvec('POST', donnees))
+      .then(function (res) {
+        if (sessionPerdue(res)) { return; }
+        if (res.statut === 201) {
+          afficherMessage('Vente n°' + res.donnees.vente.id + ' enregistrée : ' + formatNombre.format(res.donnees.vente.total) + ' FCFA.', 'succes');
+          panier = [];
+          afficherPanier();
+          return toutCharger();
+        }
+        afficherMessage(res.donnees.erreur || 'Erreur.', 'erreur');
+      })
+      .catch(erreurReseau);
+  });
+
+  // ---------- Connexion ----------
+  document.getElementById('form-connexion').addEventListener('submit', function (e) {
+    e.preventDefault();
+    effacerMessage();
+    appeler('/api/auth/connexion', jsonAvec('POST', {
+      email: document.getElementById('con-email').value,
+      mot_de_passe: document.getElementById('con-mdp').value
+    })).then(function (res) {
+      if (res.statut === 200) {
+        token = res.donnees.token;
+        ecrireToken(token);
+        document.getElementById('con-mdp').value = '';
+        montrerConnecte(res.donnees.utilisateur.nom);
+        afficherPanier();
+        toutCharger();
+      } else {
+        afficherMessage(res.donnees.erreur || 'Erreur.', 'erreur');
+      }
+    }).catch(erreurReseau);
+  });
+
+  document.getElementById('btn-deconnexion').addEventListener('click', function () {
+    deconnecter();
+    effacerMessage();
+  });
+
+  // Au chargement : si on est déjà connecté dans cet onglet, on reprend là où on était.
+  token = lireToken();
+  if (token) {
+    appeler('/api/auth/moi')
+      .then(function (res) {
+        if (res.statut === 200) {
+          montrerConnecte(res.donnees.utilisateur.nom);
+          afficherPanier();
+          return toutCharger();
+        }
+        deconnecter();
+      })
+      .catch(erreurReseau);
+  }
+</script>
+</body>
+</html>

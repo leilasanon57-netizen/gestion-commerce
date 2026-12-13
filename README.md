@@ -10,7 +10,7 @@ Projet réalisé en 3e année de génie informatique.
 - [x] Serveur Express connecté à la base
 - [x] Inscription et connexion (mots de passe hachés, connexion par token)
 - [x] Gestion des produits (ajout, liste, modification, suppression, alertes de stock bas)
-- [ ] Enregistrement des ventes
+- [x] Enregistrement des ventes (comptant ou crédit, stock mis à jour, résumé du jour)
 - [x] Clients et soldes (ajout, liste, modification, suppression, total des dettes)
 - [ ] Dettes et remboursements
 - [ ] Tableau de bord
@@ -42,7 +42,7 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
    npm install
    npm run dev
    ```
-4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, et http://localhost:3000/test-clients.html pour gérer les clients.
+4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, et http://localhost:3000/test-ventes.html pour enregistrer des ventes.
 
 ## API
 
@@ -64,8 +64,12 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
 | POST | `/api/clients` | Ajoute un client (`nom`, `telephone` facultatif) | Oui |
 | PUT | `/api/clients/:id` | Modifie un client (mêmes champs) | Oui |
 | DELETE | `/api/clients/:id` | Supprime un client (refusé s'il a déjà des ventes) | Oui |
+| POST | `/api/ventes` | Enregistre une vente (`mode_paiement`, `client_id`, `lignes`) ; le stock baisse | Oui |
+| GET | `/api/ventes` | Liste les 50 dernières ventes | Oui |
+| GET | `/api/ventes/jour` | Résumé des ventes du jour (total, comptant, crédit) | Oui |
+| GET | `/api/ventes/:id` | Détail d'une vente avec ses produits | Oui |
 
-Pour les routes protégées, envoyer l'en-tête `Authorization: Bearer <token>`. Chaque commerçant ne voit et ne modifie que ses propres produits et clients. Le solde d'un client est calculé par la base : ventes à crédit moins remboursements.
+Pour les routes protégées, envoyer l'en-tête `Authorization: Bearer <token>`. Chaque commerçant ne voit et ne modifie que ses propres produits et clients. Le solde d'un client est calculé par la base : ventes à crédit moins remboursements. Une vente est enregistrée en une seule opération : si un produit manque en stock, rien n'est enregistré. Le prix vient toujours de la base, jamais de la demande.
 
 ## Structure
 
@@ -77,11 +81,13 @@ gestion-commerce/
 │   ├── public/
 │   │   ├── test-auth.html
 │   │   ├── test-clients.html
+│   │   ├── test-ventes.html
 │   │   └── test-produits.html
 │   ├── routes/
 │   │   ├── auth.js
 │   │   ├── clients.js
-│   │   └── produits.js
+│   │   ├── produits.js
+│   │   └── ventes.js
 │   ├── server.js
 │   ├── db.js
 │   ├── package.json
