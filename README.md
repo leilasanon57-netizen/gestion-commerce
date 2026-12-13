@@ -12,7 +12,7 @@ Projet réalisé en 3e année de génie informatique.
 - [x] Gestion des produits (ajout, liste, modification, suppression, alertes de stock bas)
 - [x] Enregistrement des ventes (comptant ou crédit, stock mis à jour, résumé du jour)
 - [x] Clients et soldes (ajout, liste, modification, suppression, total des dettes)
-- [ ] Dettes et remboursements
+- [x] Dettes et remboursements (remboursement partiel ou total, historique d'un client)
 - [ ] Tableau de bord
 - [ ] Interface web
 
@@ -42,7 +42,7 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
    npm install
    npm run dev
    ```
-4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, et http://localhost:3000/test-ventes.html pour enregistrer des ventes.
+4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, http://localhost:3000/test-ventes.html pour enregistrer des ventes, et http://localhost:3000/test-dettes.html pour suivre les dettes et les remboursements.
 
 ## API
 
@@ -68,6 +68,9 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
 | GET | `/api/ventes` | Liste les 50 dernières ventes | Oui |
 | GET | `/api/ventes/jour` | Résumé des ventes du jour (total, comptant, crédit) | Oui |
 | GET | `/api/ventes/:id` | Détail d'une vente avec ses produits | Oui |
+| POST | `/api/remboursements` | Enregistre un remboursement (`client_id`, `montant`) ; refusé s'il dépasse la dette | Oui |
+| GET | `/api/remboursements` | Liste les 50 derniers remboursements | Oui |
+| GET | `/api/remboursements/client/:id` | Détail de la dette d'un client : ventes à crédit, remboursements, solde | Oui |
 
 Pour les routes protégées, envoyer l'en-tête `Authorization: Bearer <token>`. Chaque commerçant ne voit et ne modifie que ses propres produits et clients. Le solde d'un client est calculé par la base : ventes à crédit moins remboursements. Une vente est enregistrée en une seule opération : si un produit manque en stock, rien n'est enregistré. Le prix vient toujours de la base, jamais de la demande.
 
@@ -81,12 +84,14 @@ gestion-commerce/
 │   ├── public/
 │   │   ├── test-auth.html
 │   │   ├── test-clients.html
+│   │   ├── test-dettes.html
 │   │   ├── test-ventes.html
 │   │   └── test-produits.html
 │   ├── routes/
 │   │   ├── auth.js
 │   │   ├── clients.js
 │   │   ├── produits.js
+│   │   ├── remboursements.js
 │   │   └── ventes.js
 │   ├── server.js
 │   ├── db.js

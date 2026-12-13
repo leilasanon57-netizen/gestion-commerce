@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test des dettes</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; color: #1c2430; background: #f6f7f9; }
+  h1 { font-size: 1.3rem; }
+  section { background: #fff; border: 1px solid #d9dde3; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 1rem; margin-top: 0; }
+  label { display: block; margin: 8px 0 4px; font-size: .9rem; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #b8bec7; border-radius: 6px; font-size: 1rem; }
+  .ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
+  button { margin-top: 12px; margin-right: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f4e78; color: #fff; font-size: 1rem; cursor: pointer; }
+  button.secondaire { background: #e7eaee; color: #1c2430; }
+  button.petit { margin: 0 4px 0 0; padding: 4px 10px; font-size: .85rem; }
+  button.danger { background: #b3261e; }
+  .tableau { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e6ea; white-space: nowrap; }
+  th.nombre, td.nombre { text-align: right; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .8rem; background: #fde7e4; color: #8c1d18; }
+  .ok { color: #55606e; font-size: .85rem; }
+  #message { padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; display: none; }
+  #message.erreur { display: block; background: #fde7e4; color: #8c1d18; }
+  #message.succes { display: block; background: #e3f4e7; color: #1b5e2f; }
+  .coche { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+  .coche input { width: auto; }
+  .note { font-size: .85rem; color: #55606e; }
+  [hidden] { display: none !important; }
+  select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #b8bec7; border-radius: 6px; font-size: 1rem; background: #fff; }
+  .radio { display: flex; gap: 20px; margin-top: 8px; }
+  .radio label { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .radio input { width: auto; }
+  .total { font-size: 1.2rem; font-weight: bold; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<h1>Test des dettes</h1>
+<p class="note">Page temporaire pour tester le serveur. Elle sera remplacée par la vraie interface.</p>
+
+<div id="message" role="status"></div>
+
+<section id="bloc-connexion">
+  <h2>1. Se connecter</h2>
+  <p class="note">Utilise le compte créé avec la page test-auth.html.</p>
+  <form id="form-connexion">
+    <div class="ligne">
+      <div>
+        <label for="con-email">Email</label>
+        <input id="con-email" type="email" autocomplete="email">
+      </div>
+      <div>
+        <label for="con-mdp">Mot de passe</label>
+        <input id="con-mdp" type="password" autocomplete="current-password">
+      </div>
+    </div>
+    <button type="submit">Se connecter</button>
+  </form>
+</section>
+
+<div id="bloc-dettes" hidden>
+  <section>
+    <p>Connecté : <strong id="nom-utilisateur"></strong>
+      <button id="btn-deconnexion" class="secondaire petit" type="button">Se déconnecter</button></p>
+    <p class="ok" id="resume">Chargement...</p>
+  </section>
+
+  <section>
+    <h2>2. Clients qui doivent de l'argent</h2>
+    <p class="note">Clique sur « Détail » pour voir l'historique d'un client.</p>
+    <div class="tableau">
+      <table>
+        <thead>
+          <tr><th>Client</th><th>Téléphone</th><th class="nombre">Doit (FCFA)</th><th></th></tr>
+        </thead>
+        <tbody id="debiteurs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Enregistrer un remboursement</h2>
+    <div class="ligne">
+      <div>
+        <label for="r-client">Client</label>
+        <select id="r-client"></select>
+      </div>
+      <div>
+        <label for="r-montant">Montant remboursé (FCFA)</label>
+        <input id="r-montant" type="number" min="1" step="any" inputmode="decimal">
+      </div>
+    </div>
+    <button id="btn-rembourser" type="button">Enregistrer le remboursement</button>
+  </section>
+
+  <section id="bloc-detail" hidden>
+    <h2 id="titre-detail">4. Détail</h2>
+    <p class="total">Reste à payer : <span id="detail-solde">0</span> FCFA</p>
+    <h2>Ventes à crédit</h2>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>N°</th><th>Date</th><th class="nombre">Total (FCFA)</th></tr></thead>
+        <tbody id="detail-ventes"></tbody>
+      </table>
+    </div>
+    <h2>Remboursements</h2>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Date</th><th class="nombre">Montant (FCFA)</th></tr></thead>
+        <tbody id="detail-remboursements"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  var token = null;
+  var clientOuvert = null;   // numéro du client dont on affiche le détail
+
+  var elMessage = document.getElementById('message');
+  var formatNombre = new Intl.NumberFormat('fr-FR');
+
+  function lireToken() { try { return sessionStorage.getItem('token'); } catch (e) { return null; } }
+  function ecrireToken(valeur) {
+    try {
+      if (valeur) { sessionStorage.setItem('token', valeur); } else { sessionStorage.removeItem('token'); }
+    } catch (e) { /* stockage indisponible : on continue sans */ }
+  }
+
+  function afficherMessage(texte, type) { elMessage.textContent = texte; elMessage.className = type; }
+  function effacerMessage() { elMessage.textContent = ''; elMessage.className = ''; }
+
+  function appeler(url, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    if (token) { options.headers.Authorization = 'Bearer ' + token; }
+    return fetch(url, options).then(function (r) {
+      return r.json().then(function (donnees) { return { statut: r.status, donnees: donnees }; });
+    });
+  }
+  function jsonAvec(methode, donnees) {
+    return { method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(donnees) };
+  }
+  function erreurReseau() {
+    afficherMessage('Impossible de joindre le serveur. Est-il bien lancé avec npm run dev ?', 'erreur');
+  }
+  function sessionPerdue(res) {
+    if (res.statut === 401) {
+      deconnecter();
+      afficherMessage(res.donnees.erreur || 'Reconnecte-toi.', 'erreur');
+      return true;
+    }
+    return false;
+  }
+
+  function montrerConnecte(nom) {
+    document.getElementById('bloc-connexion').hidden = true;
+    document.getElementById('bloc-dettes').hidden = false;
+    document.getElementById('nom-utilisateur').textContent = nom;
+  }
+  function deconnecter() {
+    token = null;
+    ecrireToken(null);
+    clientOuvert = null;
+    document.getElementById('bloc-connexion').hidden = false;
+    document.getElementById('bloc-dettes').hidden = true;
+    document.getElementById('bloc-detail').hidden = true;
+  }
+
+  function cellule(ligne, texte, classe) {
+    var td = document.createElement('td');
+    td.textContent = texte;
+    if (classe) { td.className = classe; }
+    ligne.appendChild(td);
+    return td;
+  }
+  function option(valeur, texte) {
+    var o = document.createElement('option');
+    o.value = valeur;
+    o.textContent = texte;
+    return o;
+  }
+  function dateFr(texte) { return new Date(texte).toLocaleString('fr-FR'); }
+
+  // ---------- Chargement ----------
+  function chargerClients() {
+    return appeler('/api/clients').then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      var tous = res.donnees.clients || [];
+      var debiteurs = tous.filter(function (c) { return c.solde > 0; })
+        .sort(function (a, b) { return b.solde - a.solde; });
+
+      document.getElementById('resume').textContent = debiteurs.length === 0
+        ? 'Aucun client ne doit de l\'argent.'
+        : debiteurs.length + ' client(s) doivent de l\'argent. Total des dettes : ' + formatNombre.format(res.donnees.total_dettes) + ' FCFA.';
+
+      var corps = document.getElementById('debiteurs');
+      corps.textContent = '';
+      debiteurs.forEach(function (c) {
+        var tr = document.createElement('tr');
+        cellule(tr, c.nom);
+        cellule(tr, c.telephone || '-');
+        cellule(tr, formatNombre.format(c.solde), 'nombre');
+        var td = document.createElement('td');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'petit';
+        b.textContent = 'Détail';
+        b.addEventListener('click', function () { ouvrirDetail(c.id); });
+        td.appendChild(b);
+        tr.appendChild(td);
+        corps.appendChild(tr);
+      });
+
+      var liste = document.getElementById('r-client');
+      liste.textContent = '';
+      debiteurs.forEach(function (c) {
+        liste.appendChild(option(c.id, c.nom + ' — doit ' + formatNombre.format(c.solde) + ' FCFA'));
+      });
+    });
+  }
+
+  function ouvrirDetail(id) {
+    clientOuvert = id;
+    return appeler('/api/remboursements/client/' + id).then(function (res) {
+      if (sessionPerdue(res)) { return; }
+      if (res.statut !== 200) { afficherMessage(res.donnees.erreur || 'Erreur.', 'erreur'); return; }
+      var d = res.donnees;
+      document.getElementById('bloc-detail').hidden = false;
+      document.getElementById('titre-detail').textContent = '4. Détail : ' + d.client.nom;
+      document.getElementById('detail-solde').textContent = formatNombre.format(d.client.solde);
+
+      var v = document.getElementById('detail-ventes');
+      v.textContent = '';
+      d.ventes_a_credit.forEach(function (x) {
+        var tr = document.createElement('tr');
+        cellule(tr, x.id);
+        cellule(tr, dateFr(x.date_vente));
+        cellule(tr, formatNombre.format(x.total), 'nombre');
+        v.appendChild(tr);
+      });
+
+      var r = document.getElementById('detail-remboursements');
+      r.textContent = '';
+      d.remboursements.forEach(function (x) {
+        var tr = document.createElement('tr');
+        cellule(tr, dateFr(x.date_remboursement));
+        cellule(tr, formatNombre.format(x.montant), 'nombre');
+        r.appendChild(tr);
+      });
+    }).catch(erreurReseau);
+  }
+
+  function toutCharger() {
+    return chargerClients().then(function () {
+      if (clientOuvert !== null) { return ouvrirDetail(clientOuvert); }
+    }).catch(erreurReseau);
+  }
+
+  // ---------- Enregistrer un remboursement ----------
+  document.getElementById('btn-rembourser').addEventListener('click', function () {
+    effacerMessage();
+    var client = document.getElementById('r-client').value;
+    if (client === '') { afficherMessage("Aucun client ne doit d'argent : il n'y a rien à rembourser.", 'erreur'); return; }
+    var montant = document.getElementById('r-montant').value;
+
+    appeler('/api/remboursements', jsonAvec('POST', { client_id: Number(client), montant: montant }))
+      .then(function (res) {
+        if (sessionPerdue(res)) { return; }
+        if (res.statut === 201) {
+          afficherMessage(res.donnees.message + ' Il reste ' + formatNombre.format(res.donnees.nouveau_solde) + ' FCFA à payer.', 'succes');
+          document.getElementById('r-montant').value = '';
+          clientOuvert = res.donnees.remboursement.client_id;
+          return toutCharger();
+        }
+        afficherMessage(res.donnees.erreur || 'Erreur.', 'erreur');
+      })
+      .catch(erreurReseau);
+  });
+
+  // ---------- Connexion ----------
+  document.getElementById('form-connexion').addEventListener('submit', function (e) {
+    e.preventDefault();
+    effacerMessage();
+    appeler('/api/auth/connexion', jsonAvec('POST', {
+      email: document.getElementById('con-email').value,
+      mot_de_passe: document.getElementById('con-mdp').value
+    })).then(function (res) {
+      if (res.statut === 200) {
+        token = res.donnees.token;
+        ecrireToken(token);
+        document.getElementById('con-mdp').value = '';
+        montrerConnecte(res.donnees.utilisateur.nom);
+        toutCharger();
+      } else {
+        afficherMessage(res.donnees.erreur || 'Erreur.', 'erreur');
+      }
+    }).catch(erreurReseau);
+  });
+
+  document.getElementById('btn-deconnexion').addEventListener('click', function () {
+    deconnecter();
+    effacerMessage();
+  });
+
+  // Au chargement : si on est déjà connecté dans cet onglet, on reprend là où on était.
+  token = lireToken();
+  if (token) {
+    appeler('/api/auth/moi')
+      .then(function (res) {
+        if (res.statut === 200) {
+          montrerConnecte(res.donnees.utilisateur.nom);
+          return toutCharger();
+        }
+        deconnecter();
+      })
+      .catch(erreurReseau);
+  }
+</script>
+</body>
+</html>
