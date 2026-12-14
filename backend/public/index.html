@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Gestion Commerce</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ Écran de connexion ============ -->
+<main id="ecran-connexion" class="connexion" hidden>
+  <div class="connexion-carte">
+    <h1 class="logo">Gestion Commerce</h1>
+    <p class="sous-titre">Stock, ventes et dettes de ta boutique, au même endroit.</p>
+
+    <div class="onglets" role="tablist">
+      <button type="button" class="onglet actif" id="onglet-connexion" role="tab">Se connecter</button>
+      <button type="button" class="onglet" id="onglet-inscription" role="tab">Créer un compte</button>
+    </div>
+
+    <form id="form-connexion" class="formulaire">
+      <label for="c-email">Email</label>
+      <input id="c-email" type="email" autocomplete="email" required>
+      <label for="c-mdp">Mot de passe</label>
+      <input id="c-mdp" type="password" autocomplete="current-password" required>
+      <button type="submit" class="bouton plein">Se connecter</button>
+    </form>
+
+    <form id="form-inscription" class="formulaire" hidden>
+      <label for="i-nom">Nom de la boutique ou du commerçant</label>
+      <input id="i-nom" maxlength="100" autocomplete="name" required>
+      <label for="i-email">Email</label>
+      <input id="i-email" type="email" autocomplete="email" required>
+      <label for="i-mdp">Mot de passe (8 caractères minimum)</label>
+      <input id="i-mdp" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+      <button type="submit" class="bouton plein">Créer mon compte</button>
+    </form>
+
+    <p id="erreur-connexion" class="erreur-texte" role="alert"></p>
+  </div>
+</main>
+
+<!-- ============ Application ============ -->
+<div id="application" hidden>
+  <header class="entete">
+    <span class="logo petit">Gestion Commerce</span>
+    <nav class="menu" id="menu" aria-label="Navigation principale">
+      <a href="#/accueil" data-page="accueil"><span class="pastille" aria-hidden="true">▦</span>Accueil</a>
+      <a href="#/vendre" data-page="vendre"><span class="pastille" aria-hidden="true">＋</span>Vendre</a>
+      <a href="#/produits" data-page="produits"><span class="pastille" aria-hidden="true">▤</span>Produits</a>
+      <a href="#/clients" data-page="clients"><span class="pastille" aria-hidden="true">☺</span>Clients</a>
+    </nav>
+    <div class="utilisateur">
+      <span id="nom-utilisateur"></span>
+      <button type="button" class="bouton discret" id="btn-deconnexion">Se déconnecter</button>
+    </div>
+  </header>
+
+  <main id="contenu" class="contenu"></main>
+</div>
+
+<!-- Fenêtre réutilisable pour les formulaires et les détails -->
+<dialog id="fenetre" class="fenetre">
+  <div class="fenetre-tete">
+    <h2 id="fenetre-titre"></h2>
+    <button type="button" class="bouton discret" id="fenetre-fermer" aria-label="Fermer">✕</button>
+  </div>
+  <div id="fenetre-corps"></div>
+</dialog>
+
+<div id="messages" class="messages" aria-live="polite"></div>
+
+<script src="js/outils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/accueil.js"></script>
+<script src="js/vendre.js"></script>
+<script src="js/produits.js"></script>
+<script src="js/clients.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

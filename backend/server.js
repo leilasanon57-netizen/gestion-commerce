@@ -22,7 +22,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Pages de test (dossier "public"), à supprimer quand la vraie interface existera.
+// Interface (dossier "public") : index.html est affichée à l'adresse http://localhost:3000/
+// Les pages test-*.html du même dossier servaient aux essais et peuvent être supprimées.
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Route de test : vérifie que le serveur tourne et qu'il parle à la base.

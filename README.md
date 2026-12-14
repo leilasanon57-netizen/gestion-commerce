@@ -14,14 +14,14 @@ Projet réalisé en 3e année de génie informatique.
 - [x] Clients et soldes (ajout, liste, modification, suppression, total des dettes)
 - [x] Dettes et remboursements (remboursement partiel ou total, historique d'un client)
 - [x] Tableau de bord (ventes du jour, 7 derniers jours, stock bas, dettes, produits les plus vendus)
-- [ ] Interface web
+- [x] Interface web (connexion, accueil, vente, produits, clients et dettes, adaptée au téléphone)
 
 ## Technologies
 
 - Node.js et Express (serveur)
 - MySQL (base de données)
 - bcryptjs (hachage des mots de passe) et jsonwebtoken (connexion par token)
-- Interface : à venir
+- Interface : HTML, CSS et JavaScript simples (sans bibliothèque), pensée d'abord pour le téléphone
 
 ## Installation
 
@@ -42,7 +42,8 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
    npm install
    npm run dev
    ```
-4. **Tester** : ouvrir http://localhost:3000/api/sante (le serveur et la base doivent répondre `ok`), puis http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, http://localhost:3000/test-ventes.html pour enregistrer des ventes, http://localhost:3000/test-dettes.html pour suivre les dettes et les remboursements, et http://localhost:3000/test-tableau.html pour le tableau de bord.
+4. **Utiliser l'application** : ouvrir http://localhost:3000/ , créer un compte, puis ajouter des produits et des clients.
+5. **Vérifier le serveur** (facultatif) : http://localhost:3000/api/sante doit répondre `ok`. Les pages de test restantes (anciens essais du serveur) sont : http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, http://localhost:3000/test-ventes.html pour enregistrer des ventes, http://localhost:3000/test-dettes.html pour suivre les dettes et les remboursements, et http://localhost:3000/test-tableau.html pour le tableau de bord.
 
 ## API
 
@@ -83,6 +84,9 @@ gestion-commerce/
 │   ├── middleware/
 │   │   └── verifierToken.js
 │   ├── public/
+│   │   ├── index.html          (l'application)
+│   │   ├── css/style.css       (l'apparence)
+│   │   ├── js/                 (outils, api, app, accueil, vendre, produits, clients)
 │   │   ├── test-auth.html
 │   │   ├── test-clients.html
 │   │   ├── test-dettes.html
