@@ -35,6 +35,8 @@ var Vendre = (function () {
     var boutonVendre = el('button', { type: 'button', class: 'bouton plein', style: 'width:100%;margin-top:12px', onclick: valider }, 'Enregistrer la vente');
     var historique = el('div');
     var panierCarte = null;
+    var panierVisible = false;   // vrai quand le panier est déjà à l'écran : la barre est alors inutile
+    var nombreArticles = 0;
     // Sur téléphone, le panier est sous la liste des produits : cette barre permet d'y aller d'un geste.
     var barrePanier = el('button', { type: 'button', class: 'barre-panier', hidden: true, onclick: function () {
       if (panierCarte) { panierCarte.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -100,9 +102,13 @@ var Vendre = (function () {
       }
       total.textContent = Outils.fcfa(somme);
 
-      var articles = etat.panier.reduce(function (n, l) { return n + l.quantite; }, 0);
-      barrePanier.hidden = articles === 0;
-      barrePanier.textContent = 'Voir le panier · ' + articles + ' article' + (articles > 1 ? 's' : '') + ' · ' + Outils.fcfa(somme);
+      nombreArticles = etat.panier.reduce(function (n, l) { return n + l.quantite; }, 0);
+      barrePanier.textContent = 'Voir le panier · ' + nombreArticles + ' article' + (nombreArticles > 1 ? 's' : '') + ' · ' + Outils.fcfa(somme);
+      majBarrePanier();
+    }
+
+    function majBarrePanier() {
+      barrePanier.hidden = nombreArticles === 0 || panierVisible;
     }
 
     // ---------- Produits ----------
@@ -231,6 +237,14 @@ var Vendre = (function () {
     ));
     page.appendChild(el('section', { class: 'carte' }, el('h2', {}, 'Dernières ventes'), historique));
     page.appendChild(barrePanier);
+
+    // La barre se cache toute seule quand le panier apparaît à l'écran.
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (entrees) {
+        panierVisible = entrees[0].isIntersecting;
+        majBarrePanier();
+      }, { threshold: 0.15 }).observe(panierCarte);
+    }
 
     grille.appendChild(el('p', { class: 'vide' }, 'Chargement...'));
     dessinerPanier();

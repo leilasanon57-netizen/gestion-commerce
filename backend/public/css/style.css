@@ -55,6 +55,7 @@ a { color: var(--principal); }
 
 /* ===== Boutons et champs ===== */
 .bouton {
+  text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; padding: 0 16px;
   border: 1px solid var(--bordure); border-radius: 10px;

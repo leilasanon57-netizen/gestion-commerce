@@ -1,33 +1,69 @@
 # Gestion Commerce
 
-Application web de gestion pour petits commerçants : suivi du stock, des ventes, des clients et des dettes.
+Application web de gestion pour **petits commerçants** : suivre le stock, enregistrer les ventes (au comptant ou à crédit), suivre les dettes des clients et voir l'essentiel de la journée sur un tableau de bord. Pensée d'abord pour le **téléphone**.
 
-Projet réalisé en 3e année de génie informatique.
+Projet personnel réalisé en 3e année de génie informatique, à Ouagadougou.
 
-## Avancement
+## Le problème
 
-- [x] Base de données MySQL
-- [x] Serveur Express connecté à la base
-- [x] Inscription et connexion (mots de passe hachés, connexion par token)
-- [x] Gestion des produits (ajout, liste, modification, suppression, alertes de stock bas)
-- [x] Enregistrement des ventes (comptant ou crédit, stock mis à jour, résumé du jour)
-- [x] Clients et soldes (ajout, liste, modification, suppression, total des dettes)
-- [x] Dettes et remboursements (remboursement partiel ou total, historique d'un client)
-- [x] Tableau de bord (ventes du jour, 7 derniers jours, stock bas, dettes, produits les plus vendus)
-- [x] Interface web (connexion, accueil, vente, produits, clients et dettes, adaptée au téléphone)
+Beaucoup de petits commerces tiennent leur stock et leurs dettes clients dans un cahier. On y perd du temps, on se trompe dans les additions, on découvre trop tard qu'un produit est épuisé, et personne ne sait exactement combien les clients doivent.
+
+## La solution
+
+Une application simple, qui s'ouvre dans le navigateur du téléphone, sans installation :
+
+- le **stock** baisse tout seul à chaque vente, avec une alerte quand un produit va manquer ;
+- une vente **à crédit** est liée à un client, dont le **solde** est toujours à jour ;
+- les **remboursements** sont enregistrés, partiels ou totaux ;
+- le **tableau de bord** résume la journée, la semaine, les dettes et les produits les plus vendus.
+
+## Captures d'écran
+
+| Accueil | Nouvelle vente | Dette d'un client |
+| --- | --- | --- |
+| ![Tableau de bord](docs/captures/02-accueil.png) | ![Écran de vente](docs/captures/03-vendre.png) | ![Détail d'une dette](docs/captures/06-dette-client.png) |
+
+| Produits | Clients | Connexion |
+| --- | --- | --- |
+| ![Liste des produits](docs/captures/04-produits.png) | ![Liste des clients](docs/captures/05-clients.png) | ![Écran de connexion](docs/captures/01-connexion.png) |
+
+Sur ordinateur, l'interface s'adapte à la largeur de l'écran :
+
+![Tableau de bord sur ordinateur](docs/captures/07-accueil-ordinateur.png)
+
+## Fonctionnalités
+
+- **Comptes** : inscription et connexion, chaque commerçant ne voit que ses propres données.
+- **Produits** : ajout, modification, suppression, recherche, seuil d'alerte de stock.
+- **Ventes** : panier multi-produits, comptant ou crédit, stock vérifié avant d'enregistrer, historique et détail de chaque vente.
+- **Clients et dettes** : solde de chaque client, remboursement partiel ou total, historique des ventes à crédit et des remboursements.
+- **Tableau de bord** : ventes du jour (comptant et crédit), graphique des 7 derniers jours, produits bientôt épuisés, plus gros débiteurs, produits les plus vendus.
+- **Interface** : utilisable au pouce sur téléphone, mode sombre automatique, aucun défilement horizontal de 320 px à 1 280 px.
+
+## Choix techniques
+
+Quelques décisions qui rendent l'application fiable :
+
+- **Une vente est une transaction.** Elle est enregistrée en entier ou pas du tout : si un produit manque en stock, rien n'est écrit et le stock reste intact.
+- **Les produits sont verrouillés pendant la vente** (`SELECT ... FOR UPDATE`) : deux ventes simultanées du dernier article ne peuvent pas rendre le stock négatif. Le même principe protège les remboursements : une dette ne peut pas devenir négative.
+- **Le prix vient toujours de la base**, jamais du navigateur. Personne ne peut modifier une demande pour acheter à un prix inventé.
+- **La dette d'un client n'est stockée nulle part** : une vue SQL la calcule (ventes à crédit moins remboursements), elle est donc toujours cohérente avec l'historique.
+- **Les montants sont calculés en centimes** côté serveur pour éviter les erreurs d'arrondi des nombres décimaux.
+- **Sécurité** : mots de passe chiffrés avec bcrypt, connexion par token JWT, secret gardé hors du dépôt (`.env`), filtre `utilisateur_id` sur chaque requête, requêtes SQL paramétrées, et affichage du texte sans jamais l'interpréter comme du HTML.
+- **Contraintes dans la base** (`CHECK`, clés étrangères) en plus des vérifications du serveur : un stock négatif ou une vente à crédit sans client sont refusés même si le code se trompe.
 
 ## Technologies
 
-- Node.js et Express (serveur)
-- MySQL (base de données)
-- bcryptjs (hachage des mots de passe) et jsonwebtoken (connexion par token)
-- Interface : HTML, CSS et JavaScript simples (sans bibliothèque), pensée d'abord pour le téléphone
+- **Serveur** : Node.js, Express
+- **Base de données** : MySQL (tables, vue, déclencheur, contraintes)
+- **Sécurité** : bcryptjs, jsonwebtoken
+- **Interface** : HTML, CSS et JavaScript, sans bibliothèque
 
 ## Installation
 
 Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
 
-1. **Créer la base de données** : importer le fichier `database/schema.sql` dans MySQL (MySQL Workbench, phpMyAdmin, ou en ligne de commande : `mysql -u root -p < database/schema.sql`).
+1. **Créer la base de données** : importer `database/schema.sql` dans MySQL (MySQL Workbench, phpMyAdmin, ou `mysql -u root -p < database/schema.sql`). Le fichier contient des données de test ; pour une base vide, supprimer la partie « DONNÉES DE TEST » à la fin.
 2. **Configurer le serveur** :
    ```
    cd backend
@@ -42,8 +78,7 @@ Prérequis : Node.js 18 ou plus, MySQL 8.0.16 ou plus.
    npm install
    npm run dev
    ```
-4. **Utiliser l'application** : ouvrir http://localhost:3000/ , créer un compte, puis ajouter des produits et des clients.
-5. **Vérifier le serveur** (facultatif) : http://localhost:3000/api/sante doit répondre `ok`. Les pages de test restantes (anciens essais du serveur) sont : http://localhost:3000/test-auth.html pour essayer l'inscription et la connexion, http://localhost:3000/test-produits.html pour gérer les produits, http://localhost:3000/test-clients.html pour gérer les clients, http://localhost:3000/test-ventes.html pour enregistrer des ventes, http://localhost:3000/test-dettes.html pour suivre les dettes et les remboursements, et http://localhost:3000/test-tableau.html pour le tableau de bord.
+4. **Ouvrir l'application** : http://localhost:3000/ puis créer un compte.
 
 ## API
 
@@ -110,6 +145,15 @@ gestion-commerce/
 └── README.md
 ```
 
+## Pistes d'amélioration
+
+- Annulation d'une vente ou d'un remboursement (par une opération inverse, comme en comptabilité).
+- Historique complet des ventes avec filtres par date.
+- Reçu imprimable ou envoyé par WhatsApp.
+- Mode hors ligne avec synchronisation, pour les zones à connexion instable.
+- Paiement mobile (Orange Money, Moov Money).
+- Application mobile (Flutter ou React Native) branchée sur la même API.
+
 ## Auteur
 
-[Ton nom]
+[SANON Leila], étudiant en 3e année de génie informatique.
