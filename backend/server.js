@@ -33,8 +33,11 @@ app.get('/api/sante', async (req, res) => {
     res.json({ serveur: 'ok', base: 'ok', nb_produits: lignes[0].nb_produits });
   } catch (erreur) {
     console.error('Erreur base de données :', erreur.message);
-    // Le détail de l'erreur aide pendant le développement ; à retirer en production.
-    res.status(500).json({ serveur: 'ok', base: 'erreur', detail: erreur.message });
+    // Le détail de l'erreur n'est montré qu'en local : en ligne, il pourrait aider un attaquant.
+    const enLigne = process.env.NODE_ENV === 'production';
+    res.status(500).json(enLigne
+      ? { serveur: 'ok', base: 'erreur' }
+      : { serveur: 'ok', base: 'erreur', detail: erreur.message });
   }
 });
 
